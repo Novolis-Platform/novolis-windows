@@ -9,7 +9,7 @@ before calling this package.
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Windows.Input" Version="2026.1.*" />
+<PackageReference Include="Novolis.Windows.Input" Version="2027.0.*" />
 ```
 
 ## Usage

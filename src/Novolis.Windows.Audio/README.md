@@ -8,7 +8,7 @@ wire transport remain product concerns.
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Windows.Audio" Version="2026.1.*" />
+<PackageReference Include="Novolis.Windows.Audio" Version="2027.0.*" />
 ```
 
 ## Usage

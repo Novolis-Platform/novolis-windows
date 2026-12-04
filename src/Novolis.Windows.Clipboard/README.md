@@ -8,7 +8,7 @@ silently converted to text.
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Windows.Clipboard" Version="2026.1.*" />
+<PackageReference Include="Novolis.Windows.Clipboard" Version="2027.0.*" />
 ```
 
 ## Usage

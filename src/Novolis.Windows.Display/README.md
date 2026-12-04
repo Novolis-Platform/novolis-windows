@@ -6,7 +6,7 @@ interactive-session hosts.
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Windows.Display" Version="2026.1.*" />
+<PackageReference Include="Novolis.Windows.Display" Version="2027.0.*" />
 ```
 
 ## Usage

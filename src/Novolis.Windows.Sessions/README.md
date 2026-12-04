@@ -9,7 +9,7 @@ session and user identity; a host decides how to use that information.
 ## Install
 
 ```xml
-<PackageReference Include="Novolis.Windows.Sessions" Version="2026.1.*" />
+<PackageReference Include="Novolis.Windows.Sessions" Version="2027.0.*" />
 ```
 
 ## Usage
