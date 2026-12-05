@@ -159,69 +159,87 @@ public sealed class WindowsSessionManager
 
         try
         {
-            if (!DuplicateTokenEx(
-                    impersonationToken,
-                    TokenAllAccess,
-                    IntPtr.Zero,
-                    SecurityImpersonation,
-                    TokenPrimary,
-                    out var primaryToken)
-                || primaryToken == IntPtr.Zero)
+            return TryCreateProcessAsUser(impersonationToken, executablePath, arguments, out errorCode);
+        }
+        finally
+        {
+            CloseHandle(impersonationToken);
+        }
+    }
+
+    private static bool TryCreateProcessAsUser(
+        IntPtr impersonationToken,
+        string executablePath,
+        string arguments,
+        out int errorCode)
+    {
+        if (!DuplicateTokenEx(
+                impersonationToken,
+                TokenAllAccess,
+                IntPtr.Zero,
+                SecurityImpersonation,
+                TokenPrimary,
+                out var primaryToken)
+            || primaryToken == IntPtr.Zero)
+        {
+            errorCode = Marshal.GetLastWin32Error();
+            return false;
+        }
+
+        try
+        {
+            return CreateProcessInSession(primaryToken, executablePath, arguments, out errorCode);
+        }
+        finally
+        {
+            CloseHandle(primaryToken);
+        }
+    }
+
+    private static bool CreateProcessInSession(
+        IntPtr primaryToken,
+        string executablePath,
+        string arguments,
+        out int errorCode)
+    {
+        var environment = IntPtr.Zero;
+        try
+        {
+            CreateEnvironmentBlock(out environment, primaryToken, false);
+            var startup = new StartupInfo
+            {
+                Size = Marshal.SizeOf<StartupInfo>(),
+                Desktop = @"winsta0\default",
+                ShowWindow = 0,
+            };
+            var commandLine = new StringBuilder($"\"{executablePath}\" {arguments}".TrimEnd());
+            var created = CreateProcessAsUser(
+                primaryToken,
+                executablePath,
+                commandLine,
+                IntPtr.Zero,
+                IntPtr.Zero,
+                false,
+                CreateUnicodeEnvironment | CreateNoWindow,
+                environment,
+                Path.GetDirectoryName(executablePath),
+                ref startup,
+                out var process);
+            if (!created)
             {
                 errorCode = Marshal.GetLastWin32Error();
                 return false;
             }
 
-            try
-            {
-                var environment = IntPtr.Zero;
-                try
-                {
-                    CreateEnvironmentBlock(out environment, primaryToken, false);
-                    var startup = new StartupInfo
-                    {
-                        Size = Marshal.SizeOf<StartupInfo>(),
-                        Desktop = @"winsta0\default",
-                        ShowWindow = 0,
-                    };
-                    var commandLine = new StringBuilder(
-                        $"\"{executablePath}\" {arguments}".TrimEnd());
-                    var created = CreateProcessAsUser(
-                        primaryToken,
-                        executablePath,
-                        commandLine,
-                        IntPtr.Zero,
-                        IntPtr.Zero,
-                        false,
-                        CreateUnicodeEnvironment | CreateNoWindow,
-                        environment,
-                        Path.GetDirectoryName(executablePath),
-                        ref startup,
-                        out var process);
-                    if (!created)
-                    {
-                        errorCode = Marshal.GetLastWin32Error();
-                        return false;
-                    }
-
-                    CloseHandle(process.Process);
-                    CloseHandle(process.Thread);
-                    return true;
-                }
-                finally
-                {
-                    if (environment != IntPtr.Zero)
-                        DestroyEnvironmentBlock(environment);
-                }
-            }
-            finally
-            {
-                CloseHandle(primaryToken);
-            }
+            CloseHandle(process.Process);
+            CloseHandle(process.Thread);
+            errorCode = 0;
+            return true;
         }
         finally
         {
-            CloseHandle(impersonationToken);
+            if (environment != IntPtr.Zero)
+                DestroyEnvironmentBlock(environment);
         }
     }
 
